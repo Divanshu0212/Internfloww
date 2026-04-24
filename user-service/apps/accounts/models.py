@@ -7,6 +7,7 @@ class User(AbstractUser):
     
     ROLE_CHOICES = [
         ('student', 'Student'),
+        ('company', 'Company'),
         ('recruiter', 'Recruiter'),
         ('admin', 'Admin'),
     ]
@@ -19,7 +20,17 @@ class User(AbstractUser):
     bio = models.TextField(max_length=500, blank=True)
     linkedin_url = models.URLField(blank=True)
     github_username = models.CharField(max_length=100, blank=True)
+    portfolio_url = models.URLField(blank=True)
     is_verified = models.BooleanField(default=False)
+
+    # Company-specific fields
+    company_name = models.CharField(max_length=300, blank=True)
+    company_website = models.URLField(blank=True)
+    company_description = models.TextField(blank=True)
+    company_industry = models.CharField(max_length=200, blank=True)
+    company_size = models.CharField(max_length=50, blank=True)  # e.g., "1-50", "51-200"
+    company_logo_url = models.URLField(blank=True)
+
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -32,6 +43,14 @@ class User(AbstractUser):
 
     def __str__(self):
         return f"{self.email} ({self.role})"
+
+    @property
+    def is_company(self):
+        return self.role == 'company'
+
+    @property
+    def is_student(self):
+        return self.role == 'student'
 
 
 class SocialProfile(models.Model):

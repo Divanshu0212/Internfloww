@@ -2,10 +2,11 @@ from rest_framework import generics, status, permissions
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.parsers import MultiPartParser, FormParser
-from .models import Profile, Skill, UserSkill, Experience, Education
+from .models import Profile, Skill, UserSkill, Experience, Education, Project
 from .serializers import (
     ProfileSerializer, SkillSerializer, UserSkillSerializer,
-    ExperienceSerializer, EducationSerializer, ResumeUploadSerializer
+    ExperienceSerializer, EducationSerializer, ProjectSerializer,
+    ResumeUploadSerializer,
 )
 
 
@@ -99,6 +100,28 @@ class EducationListCreateView(generics.ListCreateAPIView):
     def perform_create(self, serializer):
         profile, _ = Profile.objects.get_or_create(user=self.request.user)
         serializer.save(profile=profile)
+
+
+class ProjectListCreateView(generics.ListCreateAPIView):
+    """List or add projects."""
+    serializer_class = ProjectSerializer
+
+    def get_queryset(self):
+        profile, _ = Profile.objects.get_or_create(user=self.request.user)
+        return Project.objects.filter(profile=profile)
+
+    def perform_create(self, serializer):
+        profile, _ = Profile.objects.get_or_create(user=self.request.user)
+        serializer.save(profile=profile)
+
+
+class ProjectDetailView(generics.RetrieveUpdateDestroyAPIView):
+    """Get, update, or delete a project."""
+    serializer_class = ProjectSerializer
+
+    def get_queryset(self):
+        profile, _ = Profile.objects.get_or_create(user=self.request.user)
+        return Project.objects.filter(profile=profile)
 
 
 class ResumeUploadView(APIView):

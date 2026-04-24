@@ -25,13 +25,21 @@ class Hackathon(models.Model):
         ('external', 'External'),
     ]
     
+    ELIGIBILITY_CHOICES = [
+        ('open', 'Open to All'),
+        ('students', 'Students Only'),
+        ('professionals', 'Professionals Only'),
+        ('invite', 'Invite Only'),
+    ]
+    
     title = models.CharField(max_length=300)
     slug = models.SlugField(max_length=300, unique=True)
     description = models.TextField()
     short_description = models.CharField(max_length=500, blank=True)
     organizer_name = models.CharField(max_length=200)
     organizer_user_id = models.IntegerField(null=True, blank=True)
-    website_url = models.URLField(blank=True)
+    website_url = models.URLField(blank=True, help_text="External hackathon site link to redirect users")
+    registration_url = models.URLField(blank=True, help_text="Direct registration link")
     logo_url = models.URLField(blank=True)
     banner_url = models.URLField(blank=True)
     format = models.CharField(max_length=20, choices=FORMAT_CHOICES, default='virtual')
@@ -43,6 +51,11 @@ class Hackathon(models.Model):
     max_participants = models.IntegerField(null=True, blank=True)
     max_team_size = models.IntegerField(default=4)
     min_team_size = models.IntegerField(default=1)
+    eligibility = models.CharField(max_length=20, choices=ELIGIBILITY_CHOICES, default='open')
+    rules = models.TextField(blank=True, help_text="Hackathon rules and guidelines")
+    judging_criteria = models.JSONField(default=list, blank=True, help_text="List of judging criteria")
+    sponsors = models.JSONField(default=list, blank=True, help_text="List of sponsor names/objects")
+    contact_email = models.EmailField(blank=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='upcoming')
     source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='internal')
     external_id = models.CharField(max_length=255, blank=True)
@@ -58,6 +71,7 @@ class Hackathon(models.Model):
         indexes = [
             models.Index(fields=['status', '-start_date']),
             models.Index(fields=['source', 'status']),
+            models.Index(fields=['organizer_user_id']),
         ]
 
     def __str__(self):

@@ -7,12 +7,13 @@ from .serializers import (
     JobListSerializer, JobDetailSerializer, JobCreateSerializer,
     CompanySerializer, TagSerializer
 )
+from config.permissions import IsCompanyOrReadOnly
 import requests
 from django.conf import settings
 
 
 class JobListView(generics.ListCreateAPIView):
-    """List all active jobs with filtering, or create a new job."""
+    """List all active jobs with filtering, or create a new job (company only)."""
     queryset = Job.objects.filter(status='active').select_related('company').prefetch_related('tags')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['type', 'experience_level', 'is_remote', 'status', 'company__slug']
@@ -27,8 +28,11 @@ class JobListView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == 'POST':
-            return [permissions.IsAuthenticated()]
+            return [IsCompanyOrReadOnly()]
         return [permissions.AllowAny()]
+
+    def perform_create(self, serializer):
+        serializer.save(posted_by_user_id=self.request.user.id)
 
 
 class JobDetailView(generics.RetrieveAPIView):
@@ -43,6 +47,27 @@ class JobDetailView(generics.RetrieveAPIView):
         instance.save(update_fields=['views_count'])
         serializer = self.get_serializer(instance)
         return Response(serializer.data)
+
+
+class MyJobsView(generics.ListAPIView):
+    """List jobs posted by the current company user."""
+    serializer_class = JobListSerializer
+
+    def get_queryset(self):
+        return Job.objects.filter(
+            posted_by_user_id=self.request.user.id
+        ).select_related('company').prefetch_related('tags')
+
+
+class JobUpdateView(generics.RetrieveUpdateDestroyAPIView):
+    """Update or delete a job (company only, own jobs)."""
+    serializer_class = JobDetailSerializer
+    permission_classes = [IsCompanyOrReadOnly]
+
+    def get_queryset(self):
+        return Job.objects.filter(
+            posted_by_user_id=self.request.user.id
+        ).select_related('company').prefetch_related('tags')
 
 
 class RecommendedJobsView(APIView):

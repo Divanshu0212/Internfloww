@@ -4,13 +4,14 @@ from .models import Hackathon
 from .serializers import (
     HackathonListSerializer, HackathonDetailSerializer, HackathonCreateSerializer
 )
+from config.permissions import IsCompanyOrReadOnly
 
 
 class HackathonListCreateView(generics.ListCreateAPIView):
-    """List hackathons with filtering, or create a new one."""
+    """List hackathons with filtering, or create a new one (company only)."""
     queryset = Hackathon.objects.prefetch_related('tracks', 'prizes', 'tag_relations__tag')
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
-    filterset_fields = ['format', 'status', 'source', 'is_featured']
+    filterset_fields = ['format', 'status', 'source', 'is_featured', 'eligibility']
     search_fields = ['title', 'description', 'organizer_name', 'location']
     ordering_fields = ['start_date', 'prize_pool', 'created_at']
     ordering = ['-start_date']
@@ -22,7 +23,7 @@ class HackathonListCreateView(generics.ListCreateAPIView):
 
     def get_permissions(self):
         if self.request.method == 'POST':
-            return [permissions.IsAuthenticated()]
+            return [IsCompanyOrReadOnly()]
         return [permissions.AllowAny()]
 
     def perform_create(self, serializer):
@@ -35,3 +36,13 @@ class HackathonDetailView(generics.RetrieveUpdateAPIView):
     serializer_class = HackathonDetailSerializer
     permission_classes = [permissions.AllowAny]
     lookup_field = 'slug'
+
+
+class MyHackathonsView(generics.ListAPIView):
+    """List hackathons posted by the current company user."""
+    serializer_class = HackathonListSerializer
+
+    def get_queryset(self):
+        return Hackathon.objects.filter(
+            organizer_user_id=self.request.user.id
+        ).prefetch_related('tracks', 'prizes', 'tag_relations__tag')

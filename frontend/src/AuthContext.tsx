@@ -5,12 +5,21 @@ interface User {
   id: number;
   email: string;
   username: string;
-  role: string;
+  role: 'student' | 'company' | 'recruiter' | 'admin';
   university: string;
   graduation_year: number | null;
   avatar: string | null;
   bio: string;
+  linkedin_url: string;
+  github_username: string;
+  portfolio_url: string;
   is_verified: boolean;
+  company_name: string;
+  company_website: string;
+  company_description: string;
+  company_industry: string;
+  company_size: string;
+  company_logo_url: string;
 }
 
 interface AuthContextType {
@@ -20,6 +29,7 @@ interface AuthContextType {
   register: (data: any) => Promise<void>;
   logout: () => void;
   isAuthenticated: boolean;
+  isCompany: boolean;
 }
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -69,8 +79,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     setUser(null);
   };
 
+  const isCompany = user?.role === 'company';
+
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout, isAuthenticated: !!user, isCompany }}>
       {children}
     </AuthContext.Provider>
   );

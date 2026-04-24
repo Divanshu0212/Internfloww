@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link, useLocation } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Link, useLocation, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './AuthContext';
 import { motion, AnimatePresence } from 'framer-motion';
 import LandingPage from './pages/LandingPage';
@@ -9,9 +9,10 @@ import TrackerPage from './pages/TrackerPage';
 import CommunityPage from './pages/CommunityPage';
 import HackathonsPage from './pages/HackathonsPage';
 import ProfilePage from './pages/ProfilePage';
+import CompanyDashboardPage from './pages/CompanyDashboardPage';
 
 function Navbar() {
-  const { user, logout, isAuthenticated } = useAuth();
+  const { user, logout, isAuthenticated, isCompany } = useAuth();
   const location = useLocation();
 
   if (location.pathname === '/') return null;
@@ -29,27 +30,50 @@ function Navbar() {
         <div className="flex items-center gap-1">
           {isAuthenticated ? (
             <>
-              <Link to="/dashboard" className={`nav-link ${location.pathname === '/dashboard' ? 'active' : ''}`}>
-                Dashboard
-              </Link>
-              <Link to="/jobs" className={`nav-link ${location.pathname === '/jobs' ? 'active' : ''}`}>
-                Jobs
-              </Link>
-              <Link to="/tracker" className={`nav-link ${location.pathname === '/tracker' ? 'active' : ''}`}>
-                Tracker
-              </Link>
-              <Link to="/community" className={`nav-link ${location.pathname === '/community' ? 'active' : ''}`}>
-                Community
-              </Link>
-              <Link to="/hackathons" className={`nav-link ${location.pathname === '/hackathons' ? 'active' : ''}`}>
-                Hackathons
-              </Link>
-              <Link to="/profile" className={`nav-link ${location.pathname === '/profile' ? 'active' : ''}`}>
-                Profile
-              </Link>
-              <button onClick={logout} className="btn btn-ghost btn-sm" style={{ marginLeft: '0.5rem' }}>
-                Logout
-              </button>
+              {isCompany ? (
+                <>
+                  <Link to="/company" className={`nav-link ${location.pathname === '/company' ? 'active' : ''}`}>
+                    🏢 Dashboard
+                  </Link>
+                  <Link to="/jobs" className={`nav-link ${location.pathname === '/jobs' ? 'active' : ''}`}>
+                    Jobs
+                  </Link>
+                  <Link to="/hackathons" className={`nav-link ${location.pathname === '/hackathons' ? 'active' : ''}`}>
+                    Hackathons
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link to="/dashboard" className={`nav-link ${location.pathname === '/dashboard' ? 'active' : ''}`}>
+                    Dashboard
+                  </Link>
+                  <Link to="/jobs" className={`nav-link ${location.pathname === '/jobs' ? 'active' : ''}`}>
+                    Jobs
+                  </Link>
+                  <Link to="/tracker" className={`nav-link ${location.pathname === '/tracker' ? 'active' : ''}`}>
+                    Tracker
+                  </Link>
+                  <Link to="/community" className={`nav-link ${location.pathname === '/community' ? 'active' : ''}`}>
+                    Community
+                  </Link>
+                  <Link to="/hackathons" className={`nav-link ${location.pathname === '/hackathons' ? 'active' : ''}`}>
+                    Hackathons
+                  </Link>
+                  <Link to="/profile" className={`nav-link ${location.pathname === '/profile' ? 'active' : ''}`}>
+                    Profile
+                  </Link>
+                </>
+              )}
+              <div style={{ marginLeft: 'var(--space-2)', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                {isCompany && (
+                  <span className="badge badge-warning" style={{ fontSize: 'var(--font-size-xs)' }}>
+                    🏢 {user?.company_name || 'Company'}
+                  </span>
+                )}
+                <button onClick={logout} className="btn btn-ghost btn-sm">
+                  Logout
+                </button>
+              </div>
             </>
           ) : (
             <>
@@ -65,6 +89,8 @@ function Navbar() {
 
 function AnimatedRoutes() {
   const location = useLocation();
+  const { isCompany } = useAuth();
+
   return (
     <AnimatePresence mode="wait">
       <motion.div
@@ -77,7 +103,8 @@ function AnimatedRoutes() {
         <Routes location={location}>
           <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route path="/dashboard" element={isCompany ? <Navigate to="/company" replace /> : <DashboardPage />} />
+          <Route path="/company" element={<CompanyDashboardPage />} />
           <Route path="/jobs" element={<JobsPage />} />
           <Route path="/tracker" element={<TrackerPage />} />
           <Route path="/community" element={<CommunityPage />} />

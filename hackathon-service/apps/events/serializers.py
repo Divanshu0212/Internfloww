@@ -29,16 +29,17 @@ class HackathonListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Hackathon
         fields = ('id', 'title', 'slug', 'short_description', 'organizer_name',
-                  'website_url', 'logo_url', 'banner_url', 'format', 'location',
-                  'start_date', 'end_date', 'registration_deadline', 'max_participants',
-                  'max_team_size', 'status', 'source', 'prize_pool', 'prize_currency',
-                  'is_featured', 'tracks', 'prizes', 'tags', 'participants_count')
+                  'website_url', 'registration_url', 'logo_url', 'banner_url',
+                  'format', 'location', 'start_date', 'end_date',
+                  'registration_deadline', 'max_participants', 'max_team_size',
+                  'eligibility', 'status', 'source', 'prize_pool', 'prize_currency',
+                  'is_featured', 'tracks', 'prizes', 'tags', 'participants_count',
+                  'sponsors', 'contact_email')
 
     def get_tags(self, obj):
         return list(obj.tag_relations.values_list('tag__name', flat=True))
 
     def get_participants_count(self, obj):
-        # Fallback to max_participants if we don't have an annotated count
         return getattr(obj, '_participants_count', obj.max_participants or 0)
 
 
@@ -62,6 +63,13 @@ class HackathonCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Hackathon
         exclude = ('created_at', 'updated_at')
+        extra_kwargs = {
+            'slug': {
+                'error_messages': {
+                    'unique': "Hackathon name already exists."
+                }
+            }
+        }
 
     def create(self, validated_data):
         tracks_data = validated_data.pop('tracks', [])
@@ -72,8 +80,12 @@ class HackathonCreateSerializer(serializers.ModelSerializer):
             Track.objects.create(hackathon=hackathon, **track_data)
         
         from .models import HackathonTagRelation
-        for tag_name in tag_names:
-            tag, _ = HackathonTag.objects.get_or_create(name=tag_name.strip().lower())
-            HackathonTagRelation.objects.create(hackathon=hackathon, tag=tag)
+        
+        # Deduplicate and clean tags
+        unique_tags = {t.strip().lower() for t in tag_names if t.strip()}
+        
+        for name in unique_tags:
+            tag, _ = HackathonTag.objects.get_or_create(name=name)
+            HackathonTagRelation.objects.get_or_create(hackathon=hackathon, tag=tag)
         
         return hackathon
